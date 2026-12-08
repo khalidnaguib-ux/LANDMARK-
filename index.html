@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>LMD form v07</title>
+<title>LMD form v08</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -79,7 +79,7 @@ function sfTime(d){var h=d.getHours(),m=d.getMinutes(),ap=h>=12?'م':'ص';h=h%12
 function sfText(){
   var sh=SF.sh,P=sfPosts(),pres=[],sup2=[],lv=[],ab=[],nm={},dd=SF.date,now=new Date();
   SF.data.L.forEach(function(x){nm[x[0]]=x[1]});
-  SF.all.forEach(function(id){var r=SF.rows[id]||{};if(r.s=='P'&&sfIsSup(id))sup2.push(id);else if(r.s=='P')pres.push({id:id,r:r,po:r.po||'غير محدد',ds:!!r.ds});else if(r.s=='V'||r.s=='Z'||r.s=='C')lv.push({id:id,t:r.s});else if(r.s=='A')ab.push(id)});
+  SF.all.forEach(function(id){var r=SF.rows[id]||{};if(r.s=='P'&&sfIsSup(id)&&!r.po)sup2.push(id);else if(r.s=='P')pres.push({id:id,r:r,po:r.po||'غير محدد',ds:!!r.ds});else if(r.s=='V'||r.s=='Z'||r.s=='C')lv.push({id:id,t:r.s});else if(r.s=='A')ab.push(id)});
   var nF=pres.filter(function(p){return!p.ds}).length+sup2.length,nT=pres.filter(function(p){return p.ds}).length,BAR='━━━━━━━━━━━━━━━━━━━━';
   var n=(+lsGet('lmd_sf_n')||0)+1;lsSet('lmd_sf_n',String(n));var rn=('0000'+n).slice(-4);
   var L=[BAR,'📋 تقرير الوردية',BAR,'📅 '+SFDAYS[dd.getDay()]+' '+sfPad(dd.getDate())+'/'+sfPad(dd.getMonth()+1)+'/'+dd.getFullYear(),'🕘 الوردية : '+(sh=='D'?'الصباحية':'الليلية'),'⏱ وقت الإرسال : '+sfTime(now),BAR];
@@ -87,7 +87,7 @@ function sfText(){
   sup2.forEach(function(id){L.push('👮 مشرف ثانٍ/ '+nm[id])});
   var gr={},ord=[];pres.forEach(function(p){if(!gr[p.po]){gr[p.po]=[];ord.push(p.po)}gr[p.po].push(p)});
   ord.sort(function(a,b){var x=P.indexOf(a),y=P.indexOf(b);return(x<0?999:x)-(y<0?999:y)});
-  ord.forEach(function(po){L.push('');L.push('📍 '+po);gr[po].forEach(function(p,i){L.push((i+1)+'- '+nm[p.id]+' ✔️'+(p.ds?' ( تطبيق)':''));if(p.r.rd&&sfRadioPo(p.po))L.push('( تم استلام جهاز لاسلكي)')})});
+  ord.forEach(function(po){L.push('');L.push('📍 '+po);gr[po].forEach(function(p,i){L.push((i+1)+'- '+nm[p.id]+(sfIsSup(p.id)?' (مشرف)':'')+' ✔️'+(p.ds?' ( تطبيق)':''));if(p.r.rd&&sfRadioPo(p.po))L.push('( تم استلام جهاز لاسلكي)')})});
   L.push('',BAR,'عدد الأفراد : '+nF,'عدد التطبيق : '+nT,'إجمالي الأفراد : '+(nF+nT),BAR);
   if(lv.length){L.push('🟦 اجازة');lv.forEach(function(x){L.push(nm[x.id]+(x.t=='Z'?' (مرضي)':x.t=='C'?' (عارضة)':''))})}
   if(ab.length){L.push('🟥 غياب');ab.forEach(function(id){L.push(nm[id])})}
@@ -97,7 +97,7 @@ function sfText(){
   if(SF.data.k)L.push('كود التحقق : '+sfCode(SF.data.k,o));
   return L.join('\n')}
 function sfCounts(){var c={f:0,t:0,L:0,A:0,U:0,np:0};SF.all.forEach(function(id){var r=SF.rows[id]||{},s=r.s,isPool=SF.pool.indexOf(id)>=0;
-  if(s=='P'&&sfIsSup(id))c.f++;else if(s=='P'){if(r.ds)c.t++;else c.f++;if(!r.po)c.np++}else if(s=='V'||s=='Z'||s=='C')c.L++;else if(s=='A')c.A++;else if(!isPool)c.U++});return c}
+  if(s=='P'&&sfIsSup(id)&&!r.po)c.f++;else if(s=='P'){if(r.ds)c.t++;else c.f++;if(!r.po)c.np++}else if(s=='V'||s=='Z'||s=='C')c.L++;else if(s=='A')c.A++;else if(!isPool)c.U++});return c}
 function sfSend(){var c=sfCounts();if(!c.f&&!c.t&&!c.L&&!c.A){err('حدد حالة شخص واحد على الأقل','#8a8a82',2500);return}
   if(c.np&&!confirm(c.np+' أفراد بدون موقع وسيُكتب لهم "غير محدد". إرسال؟'))return;
   if(c.U&&!confirm(c.U+' أفراد بدون حالة ولن يظهروا في التقرير. إرسال؟'))return;
@@ -115,7 +115,7 @@ function sfDraw(){
     h+='<div style="border-inline-start:4px solid '+(r.s?(SFST.filter(function(q){return q[0]==r.s})[0]||[0,0,'#888'])[2]:'#8a8a82')+';padding:8px 10px;margin:6px 0;background:rgba(128,128,128,.13);border-radius:8px"><div dir="auto" style="font-weight:700">'+esc(x[1])+(sfIsSup(id)?' <span style="font-size:11px;font-weight:600;padding:1px 7px;border-radius:9px;border:1px solid var(--mu);color:var(--mu)">مشرف</span>':'')+'</div><div style="display:flex;gap:4px;margin:6px 0">';
     SFST.forEach(function(q){var on=r.s==q[0];h+='<button onclick="sfS('+i+',\''+q[0]+'\')" style="flex:1;padding:9px 2px;font:inherit;font-size:14px;font-weight:600;border-radius:8px;border:1px solid '+q[2]+';background:'+(on?q[2]:'transparent')+';color:'+(on?'#fff':'inherit')+'">'+q[1]+'</button>'});
     h+='</div>';
-    if(r.s=='P'&&!sfIsSup(id))h+='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">'+postSel(i,r)+(sfCanDs(id)?'<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" '+(r.ds?'checked ':'')+'onchange="sfCk('+i+',\'ds\',this.checked)"> تطبيق</label>':'')+''+(sfRadioPo(r.po)?'<label title="جهاز لاسلكي" style="display:inline-flex;gap:5px;align-items:center;padding:3px 8px;border-radius:8px;border:1px solid '+(r.rd?'#2f9e5b':'var(--mu)')+';font-size:18px;line-height:1"><input type="checkbox" aria-label="تم استلام جهاز لاسلكي" '+(r.rd?'checked ':'')+'onchange="sfCk('+i+',\'rd\',this.checked);sfDraw()">📻</label>':'')+'</div>';
+    if(r.s=='P')h+='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">'+postSel(i,r)+(sfCanDs(id)?'<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" '+(r.ds?'checked ':'')+'onchange="sfCk('+i+',\'ds\',this.checked)"> تطبيق</label>':'')+''+(sfRadioPo(r.po)?'<label title="جهاز لاسلكي" style="display:inline-flex;gap:5px;align-items:center;padding:3px 8px;border-radius:8px;border:1px solid '+(r.rd?'#2f9e5b':'var(--mu)')+';font-size:18px;line-height:1"><input type="checkbox" aria-label="تم استلام جهاز لاسلكي" '+(r.rd?'checked ':'')+'onchange="sfCk('+i+',\'rd\',this.checked);sfDraw()">📻</label>':'')+'</div>';
     h+='</div>'});
   if(SF.sh=='N'){
     h+='<div style="display:flex;gap:8px;align-items:center;margin-top:14px"><b style="flex:1">من الصباحي - تطبيق ('+SF.pool.length+')</b><button style="'+inp+'" onclick="sfDsAll()">'+(SF.dsAll?'إخفاء':'عرض كل الصباحي')+'</button></div>';
@@ -126,7 +126,7 @@ function sfDraw(){
       h+='<div style="border-inline-start:4px solid '+(on?'#2f9e5b':'#8a8a82')+';padding:8px 10px;margin:6px 0;background:rgba(128,128,128,.13);border-radius:8px"><div style="display:flex;gap:8px;align-items:center"><div dir="auto" style="font-weight:700;flex:1">'+esc(x[1])+'</div><button onclick="sfPT('+i+')" style="padding:8px 14px;font:inherit;font-size:14px;font-weight:600;border-radius:8px;border:1px solid #2f9e5b;background:'+(on?'#2f9e5b':'transparent')+';color:'+(on?'#fff':'inherit')+'">'+(on?'✓ تطبيق':'تطبيق')+'</button></div>'+(on?'<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px">'+postSel(i,r)+''+(sfRadioPo(r.po)?'<label title="جهاز لاسلكي" style="display:inline-flex;gap:5px;align-items:center;padding:3px 8px;border-radius:8px;border:1px solid '+(r.rd?'#2f9e5b':'var(--mu)')+';font-size:18px;line-height:1"><input type="checkbox" aria-label="تم استلام جهاز لاسلكي" '+(r.rd?'checked ':'')+'onchange="sfCk('+i+',\'rd\',this.checked);sfDraw()">📻</label>':'')+'</div>':'')+'</div>'})}
   var oth=SF.data.L.filter(function(x){return x[0]!=SF.sup&&SF.all.indexOf(x[0])<0});
   if(oth.length)h+='<div style="margin-top:12px;font-weight:700">إضافة فرد من وردية أخرى</div><select dir="auto" style="'+inp+';width:100%" onchange="sfAdd(this.value)"><option value="">— اختر —</option>'+oth.map(function(x){return'<option value="'+esc(x[0])+'">'+esc(x[1])+'</option>'}).join('')+'</select>';
-  h+='<div style="display:flex;gap:16px;margin:16px 0 6px;font-size:13px"><a style="text-decoration:underline;cursor:pointer" onclick="sfReset()">مسح الكل</a></div><div style="color:var(--mu);font-size:11px;margin:8px 0 12px">LMD form v07</div>';
+  h+='<div style="display:flex;gap:16px;margin:16px 0 6px;font-size:13px"><a style="text-decoration:underline;cursor:pointer" onclick="sfReset()">مسح الكل</a></div><div style="color:var(--mu);font-size:11px;margin:8px 0 12px">LMD form v08</div>';
   b.innerHTML=h;b.scrollTop=y;
   var c=sfCounts();$('sfc').textContent='الأفراد '+c.f+' · التطبيق '+c.t+' · الإجمالي '+(c.f+c.t)+' | إجازات '+c.L+' · غياب '+c.A+(c.U?' · بدون حالة '+c.U:'')}
 function sfOpen(data){
